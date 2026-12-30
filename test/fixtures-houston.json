@@ -5,18 +5,18 @@
    "properties": {
     "temperature": {
      "numericValue": {
-      "value": 13,
+      "value": 9,
       "unit": "\u00b0C"
      }
     },
     "condition": {
      "shortText": {
-      "text": "Partly cloudy"
+      "text": "Light rain"
      }
     },
     "condition_code": {
      "longText": {
-      "text": "partly_cloudy"
+      "text": "light_rain"
      }
     },
     "sunrise": {
@@ -38,63 +38,7 @@
    "properties": {
     "name": {
      "shortText": {
-      "text": "Project deadline"
-     }
-    },
-    "starts_at": {
-     "shortText": {
-      "text": "All day"
-     },
-     "timestamp": {
-      "value": 1798502400
-     }
-    },
-    "all_day": {
-     "boolean": {
-      "value": true
-     }
-    },
-    "calendar": {
-     "shortText": {
-      "text": "Home"
-     }
-    }
-   }
-  },
-  {
-   "instanceId": "1",
-   "properties": {
-    "name": {
-     "shortText": {
-      "text": "Dentist"
-     }
-    },
-    "starts_at": {
-     "shortText": {
-      "text": "8:45"
-     },
-     "timestamp": {
-      "value": 1798555500
-     }
-    },
-    "all_day": {
-     "boolean": {
-      "value": false
-     }
-    },
-    "calendar": {
-     "shortText": {
-      "text": "Home"
-     }
-    }
-   }
-  },
-  {
-   "instanceId": "2",
-   "properties": {
-    "name": {
-     "shortText": {
-      "text": "Book club"
+      "text": "Dinner with Sam"
      }
     },
     "starts_at": {
@@ -102,7 +46,7 @@
       "text": "19:15"
      },
      "timestamp": {
-      "value": 1798679700
+      "value": 1798593300
      }
     },
     "all_day": {

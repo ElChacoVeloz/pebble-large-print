@@ -207,7 +207,7 @@ var SCRIPT =
   'var ad=state.allday===true;' +
   'document.getElementById("adShow").className=ad?"on":"";' +
   'document.getElementById("adSkip").className=ad?"":"on";' +
-  'document.getElementById("p_evt").textContent=ad?"Today":"8:45";' +
+  'document.getElementById("p_evt").textContent=ad?"Today":(ck==="12"?"8:45 AM":"8:45");' +
   'var fi=state.font||0;document.getElementById("font").value=fi;' +
   'document.getElementById("p_clock").style.cssText="position:absolute;left:0;right:0;' +
   'top:144px;height:120px;text-align:center;font-size:99px;line-height:120px;"+FONTS[fi].css;}' +

@@ -24,6 +24,7 @@ var snapshot = {
   ERR: ''
 };
 var lastTemperature = null;   // kept so a unit change redraws without waiting
+var watch24 = true;           // the watch reports its own 12/24 setting (W_CLK24)
 var settings = loadSettings();
 var pending = null;
 var subscriptions = [];
@@ -130,6 +131,22 @@ function onWeather(envelope) {
 
 var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+/** Is the face showing 24-hour time? The Clock setting, or the watch's own. */
+function is24h() {
+  if (settings.clock === '24') return true;
+  if (settings.clock === '12') return false;
+  return watch24;
+}
+
+/** "19:15" or "7:15 PM", the same way the clock on the face reads. */
+function clockTime(start) {
+  var h = start.getHours(), m = pad(start.getMinutes());
+  if (is24h()) return h + ':' + m;
+  var h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return h12 + ':' + m + (h < 12 ? ' AM' : ' PM');
+}
+
 /**
  * starts_at reads "8:45" / "All day"; the timestamp says which day that is.
  * Timed events are real instants. All-day events are anchored to midnight UTC
@@ -157,7 +174,7 @@ function eventWhen(p) {
   }
 
   var start = new Date(ts.value * 1000);
-  var clock = shown || (start.getHours() + ':' + pad(start.getMinutes()));
+  var clock = clockTime(start);
   if (start.toDateString() === now.toDateString()) return clock;
   return DAYS[start.getDay()] + ' ' + clock;
 }
@@ -345,6 +362,15 @@ Pebble.addEventListener('configmessage', function (e) {
     return;
   }
   e.respond({ error: 'unknown message type' });
+});
+
+// The watch tells us its own 12/24 setting so the event time can match the clock.
+Pebble.addEventListener('appmessage', function (e) {
+  var payload = (e && e.payload) || {};
+  if (payload.W_CLK24 === undefined) return;
+  watch24 = !!payload.W_CLK24;
+  log('watch clock: ' + (watch24 ? '24h' : '12h'));
+  showNextEvent();
 });
 
 // ---------------------------------------------------------------- lifecycle

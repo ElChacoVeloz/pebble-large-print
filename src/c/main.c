@@ -406,6 +406,20 @@ static bool use_24h(void) {
   return clock_is_24h_style();
 }
 
+// Tell the phone which 12/24 style the clock is drawn in, so the calendar
+// event time comes back in the same style.
+static int s_sent_24h = -1;
+
+static void send_clock_mode(bool force) {
+  int h24 = use_24h() ? 1 : 0;
+  if (!force && h24 == s_sent_24h) return;
+  DictionaryIterator *it;
+  if (app_message_outbox_begin(&it) != APP_MSG_OK) return;
+  dict_write_uint8(it, MESSAGE_KEY_W_CLK24, (uint8_t)h24);
+  if (app_message_outbox_send() != APP_MSG_OK) return;
+  s_sent_24h = h24;
+}
+
 static void tick_handler(struct tm *t, TimeUnits units) {
   bool h24 = use_24h();
   strftime(s_time, sizeof s_time, h24 ? "%H:%M" : "%I:%M", t);
@@ -419,6 +433,7 @@ static void tick_handler(struct tm *t, TimeUnits units) {
   strftime(s_date, sizeof s_date, "%a %b %e", t);
   update_steps();
   apply_theme();          // the light/dark switch may flip on this minute
+  send_clock_mode(false); // the watch's own 12/24 setting could have changed
   layer_mark_dirty(s_canvas);
 }
 
@@ -507,6 +522,7 @@ static void inbox_received(DictionaryIterator *it, void *context) {
   }
 
   layer_mark_dirty(s_canvas);
+  send_clock_mode(true);   // the phone is awake now: (re)send the 12/24 style
 }
 
 // ---- window --------------------------------------------------------------
@@ -549,6 +565,7 @@ static void init(void) {
 
   app_message_register_inbox_received(inbox_received);
   app_message_open(1024, 256);
+  send_clock_mode(true);
 
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
   battery_state_service_subscribe(battery_handler);

@@ -21,7 +21,7 @@ A watchface for **Pebble Time 2** (`emery`, 200×228) built for one thing: readi
 - **The time, big.** Five clock faces (Bold, Narrow, Serif, Mono, Light), each sized as large as the 200-pixel screen allows while still fitting `11:50`. The tallest, Narrow, draws the digits 72 pixels high.
 - **Steps + battery**, read on the watch itself (Health API / `BatteryStateService`) — no phone needed. The battery icon goes amber at ≤ 40 % and red at ≤ 20 %.
 - **Weather**, from the Pebble app's `weather/location` plugin source: vector-drawn icon (day and night variants), temperature in °C or °F, short condition line. Works with whichever weather plugin you have installed.
-- **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time. All-day events can be shown or skipped.
+- **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time, in the same 12/24-hour style the clock is showing (the watch reports its setting to the phone). All-day events can be shown or skipped.
 - **Nine colour schemes** (Original, Light, Dark, Paper, Phosphor, Amber CRT, Night shift, Blueprint, High vis) plus custom colours.
 - **Light/Dark switch**: flips between the Light and Dark schemes at sunrise/sunset (from the weather plugin) or at two times you set.
 
