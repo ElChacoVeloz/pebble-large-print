@@ -1,0 +1,42 @@
+I AM OVER 50 YEARS OLD AND I NEED LARGE PRINT
+
+That is the whole idea of this watchface, and the reason it is called that. If you are over 50 — or just tired of squinting at your wrist — the time is the biggest thing on this screen. Not "a bit bigger": the digits are 61 to 72 pixels tall, depending on the face you pick, on a 200x228 display, and the whole layout is built around them so nothing crowds the time.
+
+The name is not a joke. It is the specification. I made it because I needed a watchface I could read without reaching for my glasses.
+
+FEATURES
+
+• WORKS WITH PEBBLE PLUGINS
+The weather and your next calendar event come from the Pebble app's plugin sources — the same weather/location and calendar/event readings any other app asks for. Whichever weather plugin you already have installed answers; there is no account, no API key and no server of ours. Needs Pebble mobile app 2.0.0 or later.
+
+• THE TIME, BIG
+Five clock faces so the big digits suit your taste: Bold, Narrow, Serif, Mono and Light. Each one is as large as the 200-pixel screen allows: the tallest, Narrow, draws the digits 72 pixels high. Every size was chosen so that "11:50" fits the screen and still clears the date.
+
+• STEPS + BATTERY
+A slim top line shows your step count and battery percentage with a small battery icon. The battery icon turns amber at 40% or less and red at 20% or less, so you see it at a glance. Read straight on the watch — no phone needed.
+
+• WEATHER
+Weather icon, temperature in Celsius or Fahrenheit (your pick in settings) and a short condition line, straight from the weather plugin. The icons are vector-drawn, and the day and night variants follow the sunrise and sunset the plugin reports.
+
+• NEXT CALENDAR EVENT
+The next appointment sits at the bottom with "Today", "Tomorrow" or the weekday, plus its time. All-day events can be shown ("Today", "Tomorrow" or the day they fall on) or skipped so the slot goes to the next event that has a time — your choice in settings.
+
+• LIGHT / DARK, AUTOMATIC IF YOU WANT
+A switch that flips between the Light and Dark colour schemes: Off, Sunrise/Sunset — using the sunrise and sunset from the weather plugin — or Times, two fields where you set when it turns light and when it turns dark (overnight windows work too). The watch does the flipping itself, on its own minute tick, so it still happens with the phone asleep.
+
+• DATE AND 12/24 HOUR
+Follows your watch setting, or lock it to 12 h or 24 h. In 12-hour mode the AM/PM sits on the date line.
+
+• NINE COLOUR SCHEMES, PLUS YOUR OWN
+Original, Light, Dark, Paper, Phosphor, Amber CRT, Night shift, Blueprint and High vis. Or pick background, text, accent and weather colours yourself — they snap to the 64-colour Pebble palette, and the settings page previews the face itself so you see what the watch will paint.
+
+• SETTINGS BUILT IN
+Everything is configured from the Pebble app. The settings page is embedded in the app: it opens instantly and works with no internet connection. Changes apply immediately.
+
+GOOD TO KNOW
+
+• Pebble Time 2 (emery) only.
+• Needs Pebble mobile app 2.0.0 or later for the plugin sources.
+• Asks for Location and Calendar to show weather and your next event. Without them it still shows time, date, steps and battery.
+• Temperature is a setting: Celsius (the default) or Fahrenheit. Either way the reading converts automatically, whatever unit your weather plugin reports.
+• Steps and battery work offline. Weather and calendar keep their last values after a reboot until the phone answers.

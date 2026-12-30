@@ -1,0 +1,121 @@
+{
+ "weather/location": [
+  {
+   "instanceId": "home",
+   "properties": {
+    "temperature": {
+     "numericValue": {
+      "value": 13,
+      "unit": "\u00b0C"
+     }
+    },
+    "condition": {
+     "shortText": {
+      "text": "Partly cloudy"
+     }
+    },
+    "condition_code": {
+     "longText": {
+      "text": "partly_cloudy"
+     }
+    },
+    "sunrise": {
+     "timestamp": {
+      "value": 1798549500
+     }
+    },
+    "sunset": {
+     "timestamp": {
+      "value": 1798586700
+     }
+    }
+   }
+  }
+ ],
+ "calendar/event": [
+  {
+   "instanceId": "0",
+   "properties": {
+    "name": {
+     "shortText": {
+      "text": "Project deadline"
+     }
+    },
+    "starts_at": {
+     "shortText": {
+      "text": "All day"
+     },
+     "timestamp": {
+      "value": 1798502400
+     }
+    },
+    "all_day": {
+     "boolean": {
+      "value": true
+     }
+    },
+    "calendar": {
+     "shortText": {
+      "text": "Home"
+     }
+    }
+   }
+  },
+  {
+   "instanceId": "1",
+   "properties": {
+    "name": {
+     "shortText": {
+      "text": "Dentist"
+     }
+    },
+    "starts_at": {
+     "shortText": {
+      "text": "8:45"
+     },
+     "timestamp": {
+      "value": 1798555500
+     }
+    },
+    "all_day": {
+     "boolean": {
+      "value": false
+     }
+    },
+    "calendar": {
+     "shortText": {
+      "text": "Home"
+     }
+    }
+   }
+  },
+  {
+   "instanceId": "2",
+   "properties": {
+    "name": {
+     "shortText": {
+      "text": "Book club"
+     }
+    },
+    "starts_at": {
+     "shortText": {
+      "text": "19:15"
+     },
+     "timestamp": {
+      "value": 1798679700
+     }
+    },
+    "all_day": {
+     "boolean": {
+      "value": false
+     }
+    },
+    "calendar": {
+     "shortText": {
+      "text": "Home"
+     }
+    }
+   }
+  }
+ ]
+}

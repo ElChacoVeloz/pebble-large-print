@@ -1,0 +1,106 @@
+{
+  "name": "gridface",
+  "author": "Isaac Serrano",
+  "version": "0.9.1",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "I am over 50 years old and I need large print",
+    "uuid": "2d6ef98b-df2e-482c-af46-ae098d6e5f5f",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "reason": "To show the weather where you are",
+        "required": true
+      },
+      {
+        "name": "Calendar",
+        "reason": "To show your next event",
+        "required": true
+      }
+    ],
+    "capabilities": ["health", "configurable"],
+    "targetPlatforms": ["emery"],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [
+      "UPDATED",
+      "ERR",
+      "WX_TEMP",
+      "WX_DESC",
+      "WX_ICON",
+      "EV_T",
+      "EV_TI",
+      "EV_CAL",
+      "TH_BG",
+      "TH_FG",
+      "TH_AC",
+      "TH_SEC",
+      "TH_CLK",
+      "TH_FNT",
+      "TH_DN",
+      "TH_SUNR",
+      "TH_SUNS",
+      "TH_LT",
+      "TH_DK",
+      "TH_DBG",
+      "TH_DFG",
+      "TH_DAC",
+      "TH_DSEC",
+      "TH_NBG",
+      "TH_NFG",
+      "TH_NAC",
+      "TH_NSEC"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "menuIcon": true,
+          "file": "images/menu_icon.png"
+        },
+        {
+          "type": "font",
+          "name": "FONT_CLOCK_BOLD_61",
+          "file": "fonts/DejaVuSans-Bold.ttf",
+          "characterRegex": "[0-9: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_CLOCK_NARROW_72",
+          "file": "fonts/NimbusSansNarrow-Bold.otf",
+          "characterRegex": "[0-9: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_CLOCK_SERIF_61",
+          "file": "fonts/DejaVuSerif-Bold.ttf",
+          "characterRegex": "[0-9: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_CLOCK_MONO_63",
+          "file": "fonts/DejaVuSansMono-Bold.ttf",
+          "characterRegex": "[0-9: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_CLOCK_LIGHT_66",
+          "file": "fonts/DejaVuSans.ttf",
+          "characterRegex": "[0-9: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_TEMP_40",
+          "file": "fonts/DejaVuSans-Bold.ttf",
+          "characterRegex": "[0-9°CF.,+ -]"
+        }
+      ]
+    }
+  }
+}
