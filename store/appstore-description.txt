@@ -19,7 +19,7 @@ A slim top line shows your step count and battery percentage with a small batter
 Weather icon, temperature in Celsius or Fahrenheit (your pick in settings) and a short condition line, straight from the weather plugin. The icons are vector-drawn, and the day and night variants follow the sunrise and sunset the plugin reports.
 
 • NEXT CALENDAR EVENT
-The next appointment sits at the bottom with "Today", "Tomorrow" or the weekday, plus its time. Short titles are drawn in a large font that fills the slot; long ones wrap onto two lines in the usual size. All-day events can be shown ("Today", "Tomorrow" or the day they fall on) or skipped so the slot goes to the next event that has a time — your choice in settings.
+The next appointment sits at the bottom with "Today", "Tomorrow" or the weekday, plus its time. A short event is drawn big: on one line when it fits with room to spare, otherwise stacked, the time above the title. Long titles wrap onto two lines in the usual size. All-day events can be shown ("Today", "Tomorrow" or the day they fall on) or skipped so the slot goes to the next event that has a time — your choice in settings.
 
 • LIGHT / DARK, AUTOMATIC IF YOU WANT
 A switch that flips between the Light and Dark colour schemes: Off, Sunrise/Sunset — using the sunrise and sunset from the weather plugin — or Times, two fields where you set when it turns light and when it turns dark (overnight windows work too). The watch does the flipping itself, on its own minute tick, so it still happens with the phone asleep.

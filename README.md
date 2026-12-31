@@ -15,15 +15,15 @@ A watchface for **Pebble Time 2** (`emery`, 200×228) built for one thing: readi
         8:15                    time, huge
      Tue Dec 29  AM             date (+ AM/PM when 12-hour)
  ───────────────────────────
-   9:30 Dentist                 next calendar event, short: one big line
- Wed 9:30 Quarterly budget      long: wraps onto two lines at the usual size
- review meeting
+    8:45 AM                    next event, short: two big stacked lines
+    Dentist                    (one big line when it fits with air to spare;
+                               a long title wraps onto two 24 px lines)
 ```
 
 - **The time, big.** Five clock faces (Bold, Narrow, Serif, Mono, Light), each sized as large as the 200-pixel screen allows while still fitting `11:50`. The tallest, Narrow, draws the digits 72 pixels high.
 - **Steps + battery**, read on the watch itself (Health API / `BatteryStateService`) — no phone needed. The battery icon goes amber at ≤ 40 % and red at ≤ 20 %.
 - **Weather**, from the Pebble app's `weather/location` plugin source: vector-drawn icon (day and night variants), temperature in °C or °F, short condition line. Works with whichever weather plugin you have installed.
-- **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time, in the same 12/24-hour style the clock is showing (the watch reports its setting to the phone). The event slot is two lines tall: a short title is drawn in a large condensed face (Nimbus Sans Narrow, 40/36/32 px — the largest that still fits one line, centred in the slot), and a long one is set at the usual 24 px and wrapped onto both lines. All-day events can be shown or skipped.
+- **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time, in the same 12/24-hour style the clock is showing (the watch reports its setting to the phone). The event slot is two lines tall. A short event is drawn big, in a condensed face (Nimbus Sans Narrow, 38/34/30 px): on one line when it fits with ~4 px of air at each side, otherwise stacked — the when on the first line, the title on the second, both centred (two 30 px lines are the only size whose descenders still clear the bottom edge). A long title drops to the usual 24 px and wraps onto both lines. All-day events can be shown or skipped.
 - **Nine colour schemes** (Original, Light, Dark, Paper, Phosphor, Amber CRT, Night shift, Blueprint, High vis) plus custom colours.
 - **Light/Dark switch**: flips between the Light and Dark schemes at sunrise/sunset (from the weather plugin) or at two times you set.
 

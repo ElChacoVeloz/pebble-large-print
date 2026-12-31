@@ -1,7 +1,7 @@
 {
   "name": "gridface",
   "author": "Isaac Serrano",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},
@@ -97,19 +97,19 @@
         },
         {
           "type": "font",
-          "name": "FONT_EV_40",
+          "name": "FONT_EV_38",
           "file": "fonts/NimbusSansNarrow-Bold.otf",
           "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
         },
         {
           "type": "font",
-          "name": "FONT_EV_36",
+          "name": "FONT_EV_34",
           "file": "fonts/NimbusSansNarrow-Bold.otf",
           "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
         },
         {
           "type": "font",
-          "name": "FONT_EV_32",
+          "name": "FONT_EV_30",
           "file": "fonts/NimbusSansNarrow-Bold.otf",
           "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
         },

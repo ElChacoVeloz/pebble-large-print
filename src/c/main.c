@@ -18,9 +18,9 @@ static Layer *s_canvas;
 static GFont s_f_huge;   // clock
 static GFont s_f_temp;   // temperature
 static GFont s_f_desc;   // weather description
-static GFont s_f_ev40;   // next-event faces for short names (Nimbus Narrow)
-static GFont s_f_ev36;
-static GFont s_f_ev32;
+static GFont s_f_ev38;   // next-event faces for short names (Nimbus Narrow)
+static GFont s_f_ev34;
+static GFont s_f_ev30;
 static GFont s_f_tiny;   // STEPS caption / battery %
 static GFont s_f_med;    // event / date
 static GFont s_f_small;  // description
@@ -319,6 +319,14 @@ static void draw_battery(GContext *ctx, GRect box) {
 
 // ---- next-event text layout ----------------------------------------------
 
+/** A big next-event face: where its ink lands in the two-line slot. */
+typedef struct {
+  GFont f;
+  int y;      // top of the text rect for one centred line
+  int sy;     // top of the rect for the first of two stacked lines (-1: no stacking)
+  int gap;    // stacked: second line's y minus the first's
+} EvFace;
+
 static int text_width(const char *s, GFont f) {
   return graphics_text_layout_get_content_size(
       s, f, GRect(0, 0, 400, 60), GTextOverflowModeTrailingEllipsis,
@@ -410,35 +418,77 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   graphics_context_set_stroke_color(ctx, c_grey);
   graphics_draw_line(ctx, GPoint(6, 167), GPoint(b.size.w - 6, 167));
 
-  // The event slot is two lines tall (170..227). A short name is drawn big to
-  // fill it; a long one wraps onto both lines at the usual 24px face.
-  const int EV_X = 6, EV_TOP = 170, EV_H = 57, EV_GAP = 8;
+  // The event slot is two lines tall (170..227):
+  //   short  - one line in a big face, centred in the slot
+  //   medium - "when " and the title each fit a big face on their own: stacked,
+  //            both big (one above the other), still filling the slot
+  //   long   - the usual 24px face, one line if it fits, otherwise wrapped
+  // Pebble sets text from the top of the rect, so every face carries the y that
+  // lands its ink where it belongs; the numbers were measured on the emulator.
+  const int EV_X = 6, EV_TOP = 170, EV_GAP = 8;
   const int avail = b.size.w - 2 * EV_X;
+  // A big one-line event needs a little air at the sides; a line that would sit
+  // flush against the edges reads better stacked (measured: 188 px is the full
+  // inner width, so 180 keeps ~4 px each side).
+  const int big_avail = avail - 8;
+  const int EV_MED_Y = EV_TOP + 12;      // one 24px line, centred
 
   if (s_has_data && s_data.err[0]) {
     graphics_context_set_text_color(ctx, c_red);
-    graphics_draw_text(ctx, s_data.err, s_f_small, GRect(EV_X, EV_TOP, avail, EV_H),
+    graphics_draw_text(ctx, s_data.err, s_f_small, GRect(EV_X, EV_TOP + 15, avail, 30),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
   } else if (s_has_data && s_data.ev_ti[0]) {
     char full[96];
     snprintf(full, sizeof full, "%s %s", s_data.ev_t, s_data.ev_ti);
 
-    GFont big = NULL;
-    GFont ladder[3] = { s_f_ev40, s_f_ev36, s_f_ev32 };
+    // Big faces, largest first. y = one line, sy = first of two stacked lines
+    // (-1: too tall to stack), gap = second line minus first line.
+    EvFace faces[3] = {
+      { s_f_ev38, 175, -1, 0 },
+      { s_f_ev34, 177, -1, 0 },
+      { s_f_ev30, 180, 163, 26 },
+    };
+
+    int pick = -1;
     for (int i = 0; i < 3; i++) {
-      if (text_width(full, ladder[i]) <= avail) { big = ladder[i]; break; }
+      if (text_width(full, faces[i].f) <= big_avail) { pick = i; break; }
+    }
+    int stack = -1;
+    if (pick < 0) {
+      for (int i = 0; i < 3; i++) {
+        if (faces[i].sy < 0) continue;
+        if (text_width(s_data.ev_t, faces[i].f) <= big_avail &&
+            text_width(s_data.ev_ti, faces[i].f) <= big_avail) { stack = i; break; }
+      }
     }
 
-    if (big || text_width(full, s_f_med) <= avail) {
-      // one line, vertically centred in the two-line slot
-      GFont f = big ? big : s_f_med;
+    if (pick >= 0) {
+      GFont f = faces[pick].f;
+      int y = faces[pick].y;
       int whenW = text_width(s_data.ev_t, f);
       graphics_context_set_text_color(ctx, c_amber);
-      graphics_draw_text(ctx, s_data.ev_t, f, GRect(EV_X, EV_TOP, whenW + 4, EV_H),
+      graphics_draw_text(ctx, s_data.ev_t, f, GRect(EV_X, y, whenW + 4, 44),
                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
       graphics_context_set_text_color(ctx, c_cream);
       int x = EV_X + whenW + EV_GAP;
-      graphics_draw_text(ctx, s_data.ev_ti, f, GRect(x, EV_TOP, b.size.w - x - EV_X, EV_H),
+      graphics_draw_text(ctx, s_data.ev_ti, f, GRect(x, y, b.size.w - x - EV_X, 44),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+    } else if (stack >= 0) {
+      GFont f = faces[stack].f;
+      graphics_context_set_text_color(ctx, c_amber);
+      graphics_draw_text(ctx, s_data.ev_t, f, GRect(EV_X, faces[stack].sy, avail, 40),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+      graphics_context_set_text_color(ctx, c_cream);
+      graphics_draw_text(ctx, s_data.ev_ti, f, GRect(EV_X, faces[stack].sy + faces[stack].gap, avail, 40),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+    } else if (text_width(full, s_f_med) <= avail) {
+      int whenW = text_width(s_data.ev_t, s_f_med);
+      graphics_context_set_text_color(ctx, c_amber);
+      graphics_draw_text(ctx, s_data.ev_t, s_f_med, GRect(EV_X, EV_MED_Y, whenW + 4, 30),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+      graphics_context_set_text_color(ctx, c_cream);
+      int x = EV_X + whenW + EV_GAP;
+      graphics_draw_text(ctx, s_data.ev_ti, s_f_med, GRect(x, EV_MED_Y, b.size.w - x - EV_X, 30),
                          GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
     } else {
       // long: two lines, same 24px face
@@ -466,7 +516,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   } else {
     graphics_context_set_text_color(ctx, c_grey);
     graphics_draw_text(ctx, s_has_data ? "No upcoming events" : "Syncing...",
-                       s_f_med, GRect(EV_X, EV_TOP, avail, EV_H),
+                       s_f_med, GRect(EV_X, EV_MED_Y, avail, 30),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
   }
 }
@@ -621,9 +671,9 @@ static void init(void) {
   load_clock_font();
   s_f_temp = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_TEMP_40));
   s_f_desc = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
-  s_f_ev40 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_40));
-  s_f_ev36 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_36));
-  s_f_ev32 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_32));
+  s_f_ev38 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_38));
+  s_f_ev34 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_34));
+  s_f_ev30 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_30));
   s_f_tiny = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   s_f_med = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   s_f_small = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
