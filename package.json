@@ -1,7 +1,7 @@
 {
   "name": "gridface",
   "author": "Isaac Serrano",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},
@@ -94,6 +94,24 @@
           "name": "FONT_CLOCK_LIGHT_66",
           "file": "fonts/DejaVuSans.ttf",
           "characterRegex": "[0-9: ]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_EV_40",
+          "file": "fonts/NimbusSansNarrow-Bold.otf",
+          "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_EV_36",
+          "file": "fonts/NimbusSansNarrow-Bold.otf",
+          "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
+        },
+        {
+          "type": "font",
+          "name": "FONT_EV_32",
+          "file": "fonts/NimbusSansNarrow-Bold.otf",
+          "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
         },
         {
           "type": "font",

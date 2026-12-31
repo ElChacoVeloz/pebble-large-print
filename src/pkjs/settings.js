@@ -108,17 +108,17 @@ var STYLE =
   'justify-content:center;align-items:center;gap:9px}' +
   '#face .wicon{width:72px;height:69px;flex:none}' +
   '#face .temp{font-size:54px;font-weight:700;line-height:1;letter-spacing:-1px}' +
-  '#face .desc{position:absolute;left:6px;right:6px;top:116px;text-align:center;' +
+  '#face .desc{position:absolute;left:6px;right:6px;top:105px;text-align:center;' +
   'font-size:23px;font-weight:700;line-height:30px;color:var(--sec);white-space:nowrap;' +
   'overflow:hidden;text-overflow:ellipsis}' +
-  '#face .clock{position:absolute;left:0;right:0;top:144px;height:120px;text-align:center;' +
+  '#face .clock{position:absolute;left:0;right:0;top:118px;height:120px;text-align:center;' +
   'font-size:99px;line-height:120px;white-space:nowrap}' +
-  '#face .date{position:absolute;left:0;right:0;top:262px;text-align:center;' +
+  '#face .date{position:absolute;left:0;right:0;top:218px;text-align:center;' +
   'font-size:22px;font-weight:700;line-height:30px;color:var(--ac)}' +
-  '#face .ampm{position:absolute;right:12px;top:262px;font-size:22px;font-weight:700;' +
+  '#face .ampm{position:absolute;right:12px;top:218px;font-size:22px;font-weight:700;' +
   'line-height:30px;color:var(--ac)}' +
-  '#face .line{position:absolute;left:9px;right:9px;top:292px;height:1.5px;background:var(--gray)}' +
-  '#face .ev{position:absolute;left:9px;right:9px;top:294px;font-size:24px;font-weight:700;' +
+  '#face .line{position:absolute;left:9px;right:9px;top:250px;height:1.5px;background:var(--gray)}' +
+  '#face .ev{position:absolute;left:9px;right:9px;top:256px;font-size:27px;font-weight:700;' +
   'line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '#face .evt{color:var(--ac)}';
 
@@ -210,7 +210,7 @@ var SCRIPT =
   'document.getElementById("p_evt").textContent=ad?"Today":(ck==="12"?"8:45 AM":"8:45");' +
   'var fi=state.font||0;document.getElementById("font").value=fi;' +
   'document.getElementById("p_clock").style.cssText="position:absolute;left:0;right:0;' +
-  'top:144px;height:120px;text-align:center;font-size:99px;line-height:120px;"+FONTS[fi].css;}' +
+  'top:118px;height:120px;text-align:center;font-size:99px;line-height:120px;"+FONTS[fi].css;}' +
   'function save(){if(typeof Pebble==="undefined")return;' +
   'Pebble.sendMessage("pkjs",{type:"set",settings:state});}' +
   'document.getElementById("preset").onchange=function(){' +

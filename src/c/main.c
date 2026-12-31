@@ -18,6 +18,9 @@ static Layer *s_canvas;
 static GFont s_f_huge;   // clock
 static GFont s_f_temp;   // temperature
 static GFont s_f_desc;   // weather description
+static GFont s_f_ev40;   // next-event faces for short names (Nimbus Narrow)
+static GFont s_f_ev36;
+static GFont s_f_ev32;
 static GFont s_f_tiny;   // STEPS caption / battery %
 static GFont s_f_med;    // event / date
 static GFont s_f_small;  // description
@@ -53,6 +56,11 @@ static const uint32_t CLOCK_FONT_ID[CLOCK_FONTS] = {
   RESOURCE_ID_FONT_CLOCK_MONO_63,
   RESOURCE_ID_FONT_CLOCK_LIGHT_66
 };
+
+// Top of the clock text box for each face (same order as CLOCK_FONT_ID). Every
+// face has its own ascent, so the digits are placed by hand: measured on the
+// emulator so they sit between the weather line and the date with the same air.
+static const int CLOCK_Y[CLOCK_FONTS] = { 80, 72, 80, 79, 77 };
 
 /** Only the chosen face is held in RAM; switching unloads the old one. */
 static void load_clock_font(void) {
@@ -309,6 +317,32 @@ static void draw_battery(GContext *ctx, GRect box) {
   }
 }
 
+// ---- next-event text layout ----------------------------------------------
+
+static int text_width(const char *s, GFont f) {
+  return graphics_text_layout_get_content_size(
+      s, f, GRect(0, 0, 400, 60), GTextOverflowModeTrailingEllipsis,
+      GTextAlignmentLeft).w;
+}
+
+/**
+ * How many bytes of `title` fit on the first line after "when " in this font.
+ * Breaks only at spaces; 0 means not even the first word fits.
+ */
+static int ev_split(const char *when, const char *title, GFont f, int avail) {
+  char line[96];
+  int len = (int)strlen(title);
+  int best = 0;
+  for (int i = 1; i <= len; i++) {
+    if (i < len && title[i] != ' ') continue;
+    int n = snprintf(line, sizeof line, "%s %.*s", when, i, title);
+    if (n <= 0 || n >= (int)sizeof line) break;
+    if (text_width(line, f) <= avail) best = i;
+    else break;
+  }
+  return best;
+}
+
 // ---- main render ---------------------------------------------------------
 
 static void canvas_update(Layer *layer, GContext *ctx) {
@@ -345,55 +379,94 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   int x0 = (b.size.w - block) / 2;
   if (x0 < 2) x0 = 2;
 
-  draw_weather_icon(ctx, GRect(x0, 32, ICON_W, ICON_H));
+  draw_weather_icon(ctx, GRect(x0, 29, ICON_W, ICON_H));
   graphics_context_set_text_color(ctx, c_cream);
   graphics_draw_text(ctx, temp, s_f_temp,
-                     GRect(x0 + ICON_W + GAP, 28, tw.w + 6, 54),
+                     GRect(x0 + ICON_W + GAP, 25, tw.w + 6, 54),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
 
   graphics_context_set_text_color(ctx, c_blue);
   graphics_draw_text(ctx, s_has_data ? s_data.desc : "waiting for phone",
-                     s_f_desc, GRect(4, 77, b.size.w - 8, 26),
+                     s_f_desc, GRect(4, 70, b.size.w - 8, 26),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
 
   // ---------- row 3: time ----------
   // "11:50" at 60px is as wide as the screen, so AM/PM rides on the date line.
   graphics_context_set_text_color(ctx, c_cream);
-  graphics_draw_text(ctx, s_time, s_f_huge, GRect(0, 96, b.size.w, 80),
+  graphics_draw_text(ctx, s_time, s_f_huge,
+                     GRect(0, CLOCK_Y[s_theme.font >= CLOCK_FONTS ? 0 : s_theme.font], b.size.w, 78),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
 
   // ---------- row 4: date (+ AM/PM on the right in 12-hour mode) ----------
   graphics_context_set_text_color(ctx, c_amber);
-  graphics_draw_text(ctx, s_date, s_f_small, GRect(0, 172, b.size.w, 22),
+  graphics_draw_text(ctx, s_date, s_f_small, GRect(0, 145, b.size.w, 22),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
   if (s_ampm[0]) {
-    graphics_draw_text(ctx, s_ampm, s_f_small, GRect(0, 172, b.size.w - 8, 22),
+    graphics_draw_text(ctx, s_ampm, s_f_small, GRect(0, 145, b.size.w - 8, 22),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentRight, NULL);
   }
 
   // ---------- row 5: next event ----------
   graphics_context_set_stroke_color(ctx, c_grey);
-  graphics_draw_line(ctx, GPoint(6, 195), GPoint(b.size.w - 6, 195));
+  graphics_draw_line(ctx, GPoint(6, 167), GPoint(b.size.w - 6, 167));
+
+  // The event slot is two lines tall (170..227). A short name is drawn big to
+  // fill it; a long one wraps onto both lines at the usual 24px face.
+  const int EV_X = 6, EV_TOP = 170, EV_H = 57, EV_GAP = 8;
+  const int avail = b.size.w - 2 * EV_X;
 
   if (s_has_data && s_data.err[0]) {
     graphics_context_set_text_color(ctx, c_red);
-    graphics_draw_text(ctx, s_data.err, s_f_small, GRect(6, 197, b.size.w - 12, 31),
+    graphics_draw_text(ctx, s_data.err, s_f_small, GRect(EV_X, EV_TOP, avail, EV_H),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
   } else if (s_has_data && s_data.ev_ti[0]) {
-    graphics_context_set_text_color(ctx, c_amber);
-    GSize ew = graphics_text_layout_get_content_size(
-        s_data.ev_t, s_f_med, GRect(0, 0, 120, 30),
-        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft);
-    graphics_draw_text(ctx, s_data.ev_t, s_f_med, GRect(6, 196, ew.w + 4, 30),
-                       GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-    graphics_context_set_text_color(ctx, c_cream);
-    int x = 6 + ew.w + 8;
-    graphics_draw_text(ctx, s_data.ev_ti, s_f_med, GRect(x, 196, b.size.w - x - 4, 31),
-                       GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+    char full[96];
+    snprintf(full, sizeof full, "%s %s", s_data.ev_t, s_data.ev_ti);
+
+    GFont big = NULL;
+    GFont ladder[3] = { s_f_ev40, s_f_ev36, s_f_ev32 };
+    for (int i = 0; i < 3; i++) {
+      if (text_width(full, ladder[i]) <= avail) { big = ladder[i]; break; }
+    }
+
+    if (big || text_width(full, s_f_med) <= avail) {
+      // one line, vertically centred in the two-line slot
+      GFont f = big ? big : s_f_med;
+      int whenW = text_width(s_data.ev_t, f);
+      graphics_context_set_text_color(ctx, c_amber);
+      graphics_draw_text(ctx, s_data.ev_t, f, GRect(EV_X, EV_TOP, whenW + 4, EV_H),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+      graphics_context_set_text_color(ctx, c_cream);
+      int x = EV_X + whenW + EV_GAP;
+      graphics_draw_text(ctx, s_data.ev_ti, f, GRect(x, EV_TOP, b.size.w - x - EV_X, EV_H),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+    } else {
+      // long: two lines, same 24px face
+      int cut = ev_split(s_data.ev_t, s_data.ev_ti, s_f_med, avail);
+      int whenW = text_width(s_data.ev_t, s_f_med);
+      graphics_context_set_text_color(ctx, c_amber);
+      graphics_draw_text(ctx, s_data.ev_t, s_f_med, GRect(EV_X, EV_TOP, whenW + 4, 30),
+                         GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+      if (cut > 0) {
+        char part[48];
+        snprintf(part, sizeof part, "%.*s", cut, s_data.ev_ti);
+        graphics_context_set_text_color(ctx, c_cream);
+        int x = EV_X + whenW + EV_GAP;
+        graphics_draw_text(ctx, part, s_f_med, GRect(x, EV_TOP, b.size.w - x - EV_X, 30),
+                           GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+      }
+      const char *rest = s_data.ev_ti + cut;
+      while (*rest == ' ') rest++;
+      if (*rest) {
+        graphics_context_set_text_color(ctx, c_cream);
+        graphics_draw_text(ctx, rest, s_f_med, GRect(EV_X, EV_TOP + 27, avail, 30),
+                           GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+      }
+    }
   } else {
     graphics_context_set_text_color(ctx, c_grey);
     graphics_draw_text(ctx, s_has_data ? "No upcoming events" : "Syncing...",
-                       s_f_med, GRect(6, 196, b.size.w - 12, 31),
+                       s_f_med, GRect(EV_X, EV_TOP, avail, EV_H),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
   }
 }
@@ -548,6 +621,9 @@ static void init(void) {
   load_clock_font();
   s_f_temp = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_TEMP_40));
   s_f_desc = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  s_f_ev40 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_40));
+  s_f_ev36 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_36));
+  s_f_ev32 = fonts_load_custom_font(resource_get_handle(RESOURCE_ID_FONT_EV_32));
   s_f_tiny = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   s_f_med = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   s_f_small = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
