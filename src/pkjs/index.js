@@ -1,10 +1,12 @@
 // "I am over 50 years old and I need large print" — phone side.
 //
-// No home network, no API keys: everything comes from the Pebble mobile app's
-// plugin sources, so the face works anywhere the phone has signal.
-//   weather/location  -> temperature, condition, condition_code, sunrise/sunset
-//   calendar/event    -> instances[0] is the next event
-// Whichever weather plugin the user prefers answers; the built-in one by default.
+// No home network, no API keys. The calendar always comes from the Pebble
+// mobile app's plugin sources; the weather from one of two places, picked in
+// settings:
+//   plugin     weather/location -> temperature, condition, code, sunrise/sunset,
+//              name (the first location saved in the Pebble app's Weather)
+//   openmeteo  api.open-meteo.com for the phone's GPS position (no place name)
+//   calendar/event -> instances[0] is the next event
 
 var settingsPage = require('./settings.js');
 
@@ -29,6 +31,12 @@ var settings = loadSettings();
 var pending = null;
 var subscriptions = [];
 var sun = { rise: null, set: null };
+var weatherSub = null;        // the weather/location subscription, when it is the source
+var omTimer = null;
+var omLast = 0;               // ms of the last Open-Meteo request
+
+var OM_EVERY_MS = 30 * 60 * 1000;
+var OM_MIN_GAP_MS = 10 * 60 * 1000;
 
 function log(m) { console.log('[LargePrint] ' + m); }
 
@@ -37,6 +45,21 @@ function pad(n) { return (n < 10 ? '0' : '') + n; }
 function nowHM() {
   var d = new Date();
   return d.getHours() + ':' + pad(d.getMinutes());
+}
+
+/** Shorten to at most `max` UTF-8 bytes without splitting a character. */
+function clipBytes(s, max) {
+  s = String(s == null ? '' : s);
+  var out = '', used = 0;
+  for (var i = 0; i < s.length; i++) {
+    var ch = s.charAt(i);
+    var code = s.charCodeAt(i);
+    if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) ch += s.charAt(++i);  // surrogate pair
+    var bytes = unescape(encodeURIComponent(ch)).length;
+    if (used + bytes > max) break;
+    out += ch; used += bytes;
+  }
+  return out;
 }
 
 function clip(s, n) {
@@ -76,6 +99,20 @@ function formatTemp(celsiusValue) {
     return Math.round(celsiusValue * 9 / 5 + 32) + '\u00b0F';
   }
   return Math.round(celsiusValue) + '\u00b0C';
+}
+
+/**
+ * The Pebble app names the clear-sky code "Sunny" around the clock; at night
+ * the icon is already a moon, so say "Clear" (and "Mostly clear", ...) too.
+ */
+function nightWording(desc, night) {
+  if (!night) return desc;
+  return String(desc)
+    .replace(/^Sunny$/i, 'Clear')
+    .replace(/^Mostly sunny$/i, 'Mostly clear')
+    .replace(/^Partly sunny$/i, 'Partly cloudy')
+    .replace(/\bsunny\b/gi, 'clear')
+    .replace(/^./, function (c) { return c.toUpperCase(); });
 }
 
 /** Daylight decides sun vs moon; fall back to the clock if the plugin is quiet. */
@@ -121,10 +158,105 @@ function onWeather(envelope) {
   snapshot.ERR = '';
   lastTemperature = toCelsius(p.temperature);
   snapshot.WX_TEMP = formatTemp(lastTemperature);
-  snapshot.WX_DESC = clip(anyText(p.condition) || code.replace(/_/g, ' '), MAX_DESC);
+  snapshot.WX_DESC = clip(nightWording(anyText(p.condition) || code.replace(/_/g, ' '), night), MAX_DESC);
+  snapshot.WX_LOC = clipBytes(anyText(p.name), 31);  // fits char loc[32]; the watch shortens it to fit
   snapshot.WX_ICON = night ? code + '-night' : code;
   dayNightTheme();        // sunrise/sunset may have moved with the new reading
   push();
+}
+
+// ------------------------------------------------------------- open-meteo
+
+/**
+ * WMO weather codes (Open-Meteo's weather_code) -> the condition line and a
+ * code whose words the watch's icon picker understands (sun, partly, cloud,
+ * fog, drizzle/rain, snow, rain_and_snow, thunder).
+ */
+var WMO = {
+  0: ['Clear', 'clear'], 1: ['Mainly clear', 'clear'], 2: ['Partly cloudy', 'partly_cloudy'],
+  3: ['Overcast', 'cloudy'], 45: ['Fog', 'fog'], 48: ['Rime fog', 'fog'],
+  51: ['Light drizzle', 'drizzle'], 53: ['Drizzle', 'drizzle'], 55: ['Heavy drizzle', 'drizzle'],
+  56: ['Freezing drizzle', 'rain_and_snow'], 57: ['Freezing drizzle', 'rain_and_snow'],
+  61: ['Light rain', 'light_rain'], 63: ['Rain', 'rain'], 65: ['Heavy rain', 'heavy_rain'],
+  66: ['Freezing rain', 'rain_and_snow'], 67: ['Freezing rain', 'rain_and_snow'],
+  71: ['Light snow', 'light_snow'], 73: ['Snow', 'snow'], 75: ['Heavy snow', 'heavy_snow'],
+  77: ['Snow grains', 'light_snow'],
+  80: ['Light showers', 'rain_showers'], 81: ['Showers', 'rain_showers'], 82: ['Heavy showers', 'heavy_rain'],
+  85: ['Snow showers', 'snow'], 86: ['Heavy snow showers', 'heavy_snow'],
+  95: ['Thunderstorm', 'thunderstorm'], 96: ['Thunderstorm, hail', 'thunderstorm'],
+  99: ['Thunderstorm, hail', 'thunderstorm']
+};
+
+/** Open-Meteo's answer -> the same snapshot fields the plugin fills. */
+function onOpenMeteo(data) {
+  var cur = data && data.current;
+  if (!cur || typeof cur.temperature_2m !== 'number') {
+    snapshot.ERR = 'Weather: bad reply';
+    push();
+    return;
+  }
+  var daily = data.daily || {};
+  sun.rise = (daily.sunrise && typeof daily.sunrise[0] === 'number') ? daily.sunrise[0] : null;
+  sun.set = (daily.sunset && typeof daily.sunset[0] === 'number') ? daily.sunset[0] : null;
+  var w = WMO[cur.weather_code] || ['Unknown', 'unknown'];
+  var night = (cur.is_day === 0 || cur.is_day === 1) ? cur.is_day === 0 : isNight(Date.now() / 1000);
+
+  snapshot.ERR = '';
+  lastTemperature = cur.temperature_2m;          // asked for in Celsius
+  snapshot.WX_TEMP = formatTemp(lastTemperature);
+  snapshot.WX_DESC = clip(w[0], MAX_DESC);
+  snapshot.WX_LOC = '';                          // Open-Meteo has no place names
+  snapshot.WX_ICON = night ? w[1] + '-night' : w[1];
+  dayNightTheme();
+  push();
+}
+
+function fetchOpenMeteo(lat, lon) {
+  // Two decimals (~1 km) is plenty for weather and keeps the exact spot private.
+  var url = 'https://api.open-meteo.com/v1/forecast' +
+    '?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) +
+    '&current=temperature_2m,weather_code,is_day' +
+    '&daily=sunrise,sunset&forecast_days=1&timezone=auto&timeformat=unixtime' +
+    '&temperature_unit=celsius';
+  var xhr = new XMLHttpRequest();
+  xhr.onload = function () {
+    if (xhr.status !== 200) {
+      log('open-meteo HTTP ' + xhr.status);
+      snapshot.ERR = 'Weather: HTTP ' + xhr.status;
+      push();
+      return;
+    }
+    try {
+      onOpenMeteo(JSON.parse(xhr.responseText));
+    } catch (e) {
+      log('open-meteo parse: ' + e);
+      snapshot.ERR = 'Weather: bad reply';
+      push();
+    }
+  };
+  xhr.onerror = function () {
+    log('open-meteo: network error');
+    snapshot.ERR = 'Weather: offline';
+    push();
+  };
+  xhr.open('GET', url);
+  xhr.timeout = 20000;
+  xhr.send();
+}
+
+/** Where the phone is, then the weather there. `force` skips the 10-minute gap. */
+function refreshOpenMeteo(force) {
+  if (settings.wsrc !== 'openmeteo') return;
+  var now = Date.now();
+  if (!force && now - omLast < OM_MIN_GAP_MS) return;
+  omLast = now;
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    fetchOpenMeteo(pos.coords.latitude, pos.coords.longitude);
+  }, function (err) {
+    log('geolocation: ' + (err && err.code) + ' ' + (err && err.message));
+    snapshot.ERR = (err && err.code === 1) ? 'Weather: no location access' : 'Weather: no location';
+    push();
+  }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 15 * 60 * 1000 });
 }
 
 // ----------------------------------------------------------------- calendar
@@ -220,11 +352,25 @@ function showNextEvent() {
 
 // ---------------------------------------------------------------- lifecycle
 
-function subscribe() {
-  subscriptions.forEach(function (s) { s.unsubscribe(); });
-  subscriptions = [];
+/** Start whichever weather source the settings ask for, and stop the other. */
+function startWeather() {
+  if (weatherSub) { weatherSub.unsubscribe(); weatherSub = null; }
+  if (omTimer) { clearInterval(omTimer); omTimer = null; }
 
-  subscriptions.push(Pebble.subscribeToSource({
+  if (settings.wsrc === 'openmeteo') {
+    log('weather: Open-Meteo');
+    refreshOpenMeteo(true);
+    // PKJS timers may sleep with the phone; the watch also asks every 30 min (W_REFRESH).
+    omTimer = setInterval(function () { refreshOpenMeteo(false); }, OM_EVERY_MS);
+    return;
+  }
+  if (typeof Pebble.subscribeToSource !== 'function') {
+    snapshot.ERR = 'Needs Pebble app 2.0';
+    push();
+    return;
+  }
+  log('weather: Pebble app plugin');
+  weatherSub = Pebble.subscribeToSource({
     category: 'weather',
     item: 'location',
     properties: ['name', 'temperature', 'condition', 'condition_code', 'sunrise', 'sunset'],
@@ -235,7 +381,12 @@ function subscribe() {
       snapshot.ERR = 'Weather: ' + err.code;
       push();
     }
-  }));
+  });
+}
+
+function subscribe() {
+  subscriptions.forEach(function (s) { s.unsubscribe(); });
+  subscriptions = [];
 
   subscriptions.push(Pebble.subscribeToSource({
     category: 'calendar',
@@ -268,6 +419,7 @@ function loadSettings() {
     clock: (stored.clock === '12' || stored.clock === '24') ? stored.clock : 'auto',
     font: Math.min(4, Math.max(0, parseInt(stored.font, 10) || 0)),
     allday: stored.allday === true,
+    wsrc: stored.wsrc === 'openmeteo' ? 'openmeteo' : 'plugin',
     daynight: (stored.daynight === 'auto' || stored.daynight === 'manual') ? stored.daynight : 'off',
     lightAt: normalizeTime(stored.lightAt, '07:00'),
     darkAt: normalizeTime(stored.darkAt, '19:00'),
@@ -343,12 +495,14 @@ Pebble.addEventListener('configmessage', function (e) {
   }
   if (message.type === 'set') {
     var incoming = message.settings || {};
+    var oldSource = settings.wsrc;
     settings = {
       preset: incoming.preset || 'original',
       units: incoming.units === 'F' ? 'F' : 'C',
       clock: (incoming.clock === '12' || incoming.clock === '24') ? incoming.clock : 'auto',
       font: Math.min(4, Math.max(0, parseInt(incoming.font, 10) || 0)),
       allday: incoming.allday === true,
+      wsrc: incoming.wsrc === 'openmeteo' ? 'openmeteo' : 'plugin',
       daynight: (incoming.daynight === 'auto' || incoming.daynight === 'manual') ? incoming.daynight : 'off',
       lightAt: normalizeTime(incoming.lightAt, '07:00'),
       darkAt: normalizeTime(incoming.darkAt, '19:00'),
@@ -356,8 +510,12 @@ Pebble.addEventListener('configmessage', function (e) {
     };
     saveSettings();
     applySettings();
+    if (settings.wsrc !== oldSource) {
+      snapshot.WX_LOC = '';
+      startWeather();
+    }
     log('settings: ' + settings.preset + ' / \u00b0' + settings.units +
-        ' / clock ' + settings.clock);
+        ' / clock ' + settings.clock + ' / weather ' + settings.wsrc);
     e.respond({ ok: true });
     return;
   }
@@ -367,8 +525,13 @@ Pebble.addEventListener('configmessage', function (e) {
 // The watch tells us its own 12/24 setting so the event time can match the clock.
 Pebble.addEventListener('appmessage', function (e) {
   var payload = (e && e.payload) || {};
+  if (payload.W_REFRESH) refreshOpenMeteo(false);
   if (payload.W_CLK24 === undefined) return;
-  watch24 = !!payload.W_CLK24;
+  // The watch repeats its 12/24 style after every message it gets from us, so
+  // answer only a real change: replying every time made a message ping-pong.
+  var h24 = !!payload.W_CLK24;
+  if (h24 === watch24) return;
+  watch24 = h24;
   log('watch clock: ' + (watch24 ? '24h' : '12h'));
   showNextEvent();
 });
@@ -377,12 +540,13 @@ Pebble.addEventListener('appmessage', function (e) {
 
 Pebble.addEventListener('ready', function () {
   applySettings();
+  startWeather();
   if (typeof Pebble.subscribeToSource !== 'function') {
     log('no plugin API on this phone app');
     snapshot.ERR = 'Needs Pebble app 2.0';
     push();
     return;
   }
-  log('ready; subscribing to weather/location and calendar/event');
+  log('ready; subscribing to calendar/event');
   subscribe();
 });

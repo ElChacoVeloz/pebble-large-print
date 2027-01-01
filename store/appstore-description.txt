@@ -7,7 +7,7 @@ The name is not a joke. It is the specification. I made it because I needed a wa
 FEATURES
 
 • WORKS WITH PEBBLE PLUGINS
-The weather and your next calendar event come from the Pebble app's plugin sources — the same weather/location and calendar/event readings any other app asks for. Whichever weather plugin you already have installed answers; there is no account, no API key and no server of ours. Needs Pebble mobile app 2.0.0 or later.
+The weather and your next calendar event come from the Pebble app's plugin sources — the same weather/location and calendar/event readings any other app asks for. Whichever weather plugin you already have installed answers; there is no account and no API key. Or pick Open-Meteo as the weather source in settings (see WEATHER). Needs Pebble mobile app 2.0.0 or later.
 
 • THE TIME, BIG
 Five clock faces so the big digits suit your taste: Bold, Narrow, Serif, Mono and Light. Each one is as large as the 200-pixel screen allows: the tallest, Narrow, draws the digits 72 pixels high. Every size was chosen so that "11:50" fits the screen and still clears the date.
@@ -16,10 +16,10 @@ Five clock faces so the big digits suit your taste: Bold, Narrow, Serif, Mono an
 A slim top line shows your step count and battery percentage with a small battery icon. The battery icon turns amber at 40% or less and red at 20% or less, so you see it at a glance. Read straight on the watch — no phone needed.
 
 • WEATHER
-Weather icon, temperature in Celsius or Fahrenheit (your pick in settings) and a short condition line, straight from the weather plugin. The icons are vector-drawn, and the day and night variants follow the sunrise and sunset the plugin reports.
+Weather icon, temperature in Celsius or Fahrenheit (your pick in settings) and a short condition line with the place name: Houston - Cloudy, shortened to Houston… - Cloudy if it does not fit. Two weather sources, your pick in settings: the Pebble app's weather plugin (default, brings the place name) or Open-Meteo for the phone's location (no place name; weather data by Open-Meteo.com, CC BY 4.0). The icons are vector-drawn, and the day and night variants follow sunrise and sunset.
 
 • NEXT CALENDAR EVENT
-The next appointment sits at the bottom with "Today", "Tomorrow" or the weekday, plus its time. A short event is drawn big: on one line when it fits with room to spare, otherwise stacked, the time above the title. Long titles wrap onto two lines in the usual size. All-day events can be shown ("Today", "Tomorrow" or the day they fall on) or skipped so the slot goes to the next event that has a time — your choice in settings.
+The next appointment sits at the bottom in two centred lines: "Today", "Tomorrow" or the weekday with the time on top, the title below. Titles too wide for that drop to a two-line wrap at a smaller size. At night "Sunny" reads "Clear". All-day events can be shown ("Today", "Tomorrow" or the day they fall on) or skipped so the slot goes to the next event that has a time — your choice in settings.
 
 • LIGHT / DARK, AUTOMATIC IF YOU WANT
 A switch that flips between the Light and Dark colour schemes: Off, Sunrise/Sunset — using the sunrise and sunset from the weather plugin — or Times, two fields where you set when it turns light and when it turns dark (overnight windows work too). The watch does the flipping itself, on its own minute tick, so it still happens with the phone asleep.
@@ -38,5 +38,6 @@ GOOD TO KNOW
 • Pebble Time 2 (emery) only.
 • Needs Pebble mobile app 2.0.0 or later for the plugin sources.
 • Asks for Location and Calendar to show weather and your next event. Without them it still shows time, date, steps and battery.
-• Temperature is a setting: Celsius (the default) or Fahrenheit. Either way the reading converts automatically, whatever unit your weather plugin reports.
+• Temperature is a setting: Celsius (the default) or Fahrenheit. Either way the reading converts automatically.
+• Weather source is a setting too: the Pebble app's weather plugin (default) or Open-Meteo for the phone's location, with no place name. Open-Meteo's free data needs the credit: weather data by Open-Meteo.com (CC BY 4.0).
 • Steps and battery work offline. Weather and calendar keep their last values after a reboot until the phone answers.

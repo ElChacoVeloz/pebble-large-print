@@ -2,7 +2,8 @@
 
 A watchface for **Pebble Time 2** (`emery`, 200×228) built for one thing: reading the time without reaching for your glasses.
 
-**On the Pebble appstore:** <https://apps.rebble.com/d85befe670dc4e4398769c2d>
+**On the Pebble appstore:** <https://apps.rebble.com/d85befe670dc4e4398769c2d>  
+**What changed in each version:** [CHANGELOG.md](CHANGELOG.md)
 
 ![Screenshots](store/screenshots/emery_1.png) ![Light theme](store/screenshots/emery_2.png) ![Paper theme](store/screenshots/emery_3.png) ![Phosphor theme](store/screenshots/emery_4.png) ![Blueprint theme](store/screenshots/emery_5.png)
 
@@ -22,8 +23,8 @@ A watchface for **Pebble Time 2** (`emery`, 200×228) built for one thing: readi
 
 - **The time, big.** Five clock faces (Bold, Narrow, Serif, Mono, Light), each sized as large as the 200-pixel screen allows while still fitting `11:50`. The tallest, Narrow, draws the digits 72 pixels high.
 - **Steps + battery**, read on the watch itself (Health API / `BatteryStateService`) — no phone needed. The battery icon goes amber at ≤ 40 % and red at ≤ 20 %.
-- **Weather**, from the Pebble app's `weather/location` plugin source: vector-drawn icon (day and night variants), temperature in °C or °F, short condition line. Works with whichever weather plugin you have installed.
-- **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time, in the same 12/24-hour style the clock is showing (the watch reports its setting to the phone). The event slot is two lines tall. A short event is drawn big, in a condensed face (Nimbus Sans Narrow, 38/34/30 px): on one line when it fits with ~4 px of air at each side, otherwise stacked — the when on the first line, the title on the second, both centred (two 30 px lines are the only size whose descenders still clear the bottom edge). A long title drops to the usual 24 px and wraps onto both lines. All-day events can be shown or skipped.
+- **Weather** with the place name: `Houston - Cloudy` (the place is shortened with `…` first if the line is tight; the condition stays whole). Vector-drawn icon with day and night variants, temperature in °C or °F. Two sources, picked in settings: the Pebble app's `weather/location` plugin (default, brings the place name) or [Open-Meteo](https://open-meteo.com/) for the phone's location (no place name; weather data by Open-Meteo.com, CC BY 4.0). At night `Sunny` reads `Clear`.
+- **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time, in the same 12/24-hour style the clock is showing (the watch reports its setting to the phone). The event slot is two centred lines in Nimbus Sans Narrow 24 px: the when on the first line (accent colour), the title on the second, with 7 px of air above and below, descenders included. A title too wide for that size drops to the usual 24 px Gothic and wraps onto both lines. All-day events can be shown or skipped.
 - **Nine colour schemes** (Original, Light, Dark, Paper, Phosphor, Amber CRT, Night shift, Blueprint, High vis) plus custom colours.
 - **Light/Dark switch**: flips between the Light and Dark schemes at sunrise/sunset (from the weather plugin) or at two times you set.
 
@@ -31,11 +32,12 @@ A watchface for **Pebble Time 2** (`emery`, 200×228) built for one thing: readi
 
 ## How it gets its data
 
-The watch has no network. `src/pkjs/index.js` runs in the Pebble mobile app and reads the app's **plugin sources** (needs Pebble app 2.0.0 or later):
+The watch has no network. `src/pkjs/index.js` runs in the Pebble mobile app and reads the app's **plugin sources** (needs Pebble app 2.0.0 or later), or Open-Meteo for the weather when that source is chosen in settings:
 
 | Source | Properties used |
 |---|---|
-| `weather/location` | `temperature`, `condition`, `condition_code`, `sunrise`, `sunset` |
+| `weather/location` | `name` (place), `temperature`, `condition`, `condition_code`, `sunrise`, `sunset` |
+| `api.open-meteo.com` (optional weather source) | `current=temperature_2m,weather_code,is_day`, `daily=sunrise,sunset` for `navigator.geolocation`, 2-decimal coordinates |
 | `calendar/event` | `name`, `starts_at`, `all_day`, `calendar` (up to 10 instances; the face picks the first one it wants) |
 
 No accounts, no API keys, no server of ours. The only permissions asked are **Location** and **Calendar**; without them the face still shows time, date, steps and battery.
@@ -51,6 +53,7 @@ Configured from the Pebble app → the watchface → Settings. The page is embed
 
 | Setting | Options |
 |---|---|
+| Weather source | Pebble app (default) / Open-Meteo |
 | Temperature | Celsius / Fahrenheit |
 | Clock font | Bold, Narrow, Serif, Mono, Light |
 | Clock | Watch setting, 12 h, 24 h |
@@ -100,3 +103,7 @@ test/                  sample plugin fixtures for the emulator
 Code is MIT — see [LICENSE](LICENSE).
 
 The bundled fonts keep their own licences: DejaVu Sans / Serif / Sans Mono (Bitstream Vera / DejaVu licence) and Nimbus Sans Narrow from the URW base35 set (AGPL-3 with font exception).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md). Newest entries: 0.9.5 adds the place name to the weather line, the Open-Meteo weather source and the night wording fix, and fixes a watch↔phone message ping-pong present since 0.9.2.

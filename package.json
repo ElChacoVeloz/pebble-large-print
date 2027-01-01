@@ -1,8 +1,10 @@
 {
   "name": "gridface",
   "author": "Isaac Serrano",
-  "version": "0.9.4",
-  "keywords": ["pebble-app"],
+  "version": "0.9.5",
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
   "dependencies": {},
   "pebble": {
@@ -22,8 +24,13 @@
         "required": true
       }
     ],
-    "capabilities": ["health", "configurable"],
-    "targetPlatforms": ["emery"],
+    "capabilities": [
+      "health",
+      "configurable"
+    ],
+    "targetPlatforms": [
+      "emery"
+    ],
     "watchapp": {
       "watchface": true
     },
@@ -32,6 +39,7 @@
       "ERR",
       "WX_TEMP",
       "WX_DESC",
+      "WX_LOC",
       "WX_ICON",
       "EV_T",
       "EV_TI",
@@ -55,7 +63,8 @@
       "TH_NFG",
       "TH_NAC",
       "TH_NSEC",
-      "W_CLK24"
+      "W_CLK24",
+      "W_REFRESH"
     ],
     "resources": {
       "media": [
@@ -97,19 +106,7 @@
         },
         {
           "type": "font",
-          "name": "FONT_EV_38",
-          "file": "fonts/NimbusSansNarrow-Bold.otf",
-          "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
-        },
-        {
-          "type": "font",
-          "name": "FONT_EV_34",
-          "file": "fonts/NimbusSansNarrow-Bold.otf",
-          "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
-        },
-        {
-          "type": "font",
-          "name": "FONT_EV_30",
+          "name": "FONT_EV_24",
           "file": "fonts/NimbusSansNarrow-Bold.otf",
           "characterRegex": "[0-9A-Za-zÀ-ÿ:,.'°/+&()#!?_ -]"
         },

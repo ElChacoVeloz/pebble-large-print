@@ -17,7 +17,7 @@ var PRESETS = {
   highvis:    { name: 'High vis',    bg: '#000000', fg: '#ffff00', ac: '#ffffff', sec: '#00ffff' }
 };
 
-var DEFAULTS = { preset: 'original', units: 'C', clock: 'auto', font: 0, allday: false,
+var DEFAULTS = { preset: 'original', units: 'C', clock: 'auto', font: 0, allday: false, wsrc: 'plugin',
                  daynight: 'off', lightAt: '07:00', darkAt: '19:00' };
 
 // Must stay in the same order as CLOCK_FONT_ID in main.c. `css` styles the
@@ -109,7 +109,7 @@ var STYLE =
   '#face .wicon{width:72px;height:69px;flex:none}' +
   '#face .temp{font-size:54px;font-weight:700;line-height:1;letter-spacing:-1px}' +
   '#face .desc{position:absolute;left:6px;right:6px;top:105px;text-align:center;' +
-  'font-size:23px;font-weight:700;line-height:30px;color:var(--sec);white-space:nowrap;' +
+  'font-size:21px;font-weight:700;line-height:30px;color:var(--sec);white-space:nowrap;letter-spacing:-0.5px;' +
   'overflow:hidden;text-overflow:ellipsis}' +
   '#face .clock{position:absolute;left:0;right:0;top:118px;height:120px;text-align:center;' +
   'font-size:99px;line-height:120px;white-space:nowrap}' +
@@ -118,8 +118,10 @@ var STYLE =
   '#face .ampm{position:absolute;right:12px;top:218px;font-size:22px;font-weight:700;' +
   'line-height:30px;color:var(--ac)}' +
   '#face .line{position:absolute;left:9px;right:9px;top:250px;height:1.5px;background:var(--gray)}' +
-  '#face .ev{position:absolute;left:9px;right:9px;top:256px;font-size:27px;font-weight:700;' +
-  'line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '#face .ev{position:absolute;left:9px;right:9px;top:256px;font-size:30px;font-weight:700;' +
+  'font-stretch:condensed;font-family:\'Arial Narrow\',sans-serif-condensed,sans-serif;' +
+  'line-height:36px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '#face .ev span{display:block;overflow:hidden;text-overflow:ellipsis}' +
   '#face .evt{color:var(--ac)}';
 
 var FACE =
@@ -143,12 +145,12 @@ var FACE =
   '</svg>' +
   '<span class="temp" id="p_temp">13&deg;C</span>' +
   '</div>' +
-  '<div class="desc" id="p_desc">Partly cloudy</div>' +
+  '<div class="desc" id="p_desc">Houston - Partly cloudy</div>' +
   '<div class="clock" id="p_clock">16:35</div>' +
   '<div class="date" id="p_date">Tue Dec 29</div>' +
   '<div class="ampm" id="p_ampm">PM</div>' +
   '<div class="line"></div>' +
-  '<div class="ev"><span class="evt" id="p_evt">8:45</span> <span id="p_ev">Dr. Anwar</span></div>' +
+  '<div class="ev"><span class="evt" id="p_evt">8:45</span><span id="p_ev">Dr. Anwar</span></div>' +
   '</div></div>';
 
 var SCRIPT =
@@ -195,7 +197,13 @@ var SCRIPT =
   'var segs=document.querySelectorAll("#face .bat i");' +
   'for(var s=0;s<segs.length;s++){segs[s].style.background=s<4?c.fg:"transparent";}' +
   'document.getElementById("p_temp").textContent=state.units==="F"?"55\\u00b0F":"13\\u00b0C";' +
-  'document.getElementById("p_desc").textContent="Partly cloudy";' +
+  'var om=state.wsrc==="openmeteo";' +
+  'document.getElementById("wsPlug").className=om?"":"on";' +
+  'document.getElementById("wsOM").className=om?"on":"";' +
+  'document.getElementById("wsHint").textContent=om?' +
+  '"Weather data by Open-Meteo.com, for the phone\\u2019s location (no place name).":' +
+  '"From the weather set up in the Pebble app: its first saved location, with the place name.";' +
+  'document.getElementById("p_desc").textContent=om?"Partly cloudy":"Houston - Partly cloudy";' +
   'document.getElementById("unitC").className=state.units==="F"?"":"on";' +
   'document.getElementById("unitF").className=state.units==="F"?"on":"";' +
   'var ck=state.clock||"auto";' +
@@ -221,6 +229,8 @@ var SCRIPT =
   'state[k]=q(this.value);state.preset="custom";paint();save();};});' +
   'document.getElementById("font").onchange=function(){' +
   'state.font=parseInt(this.value,10)||0;paint();save();};' +
+  'document.getElementById("wsPlug").onclick=function(){state.wsrc="plugin";paint();save();};' +
+  'document.getElementById("wsOM").onclick=function(){state.wsrc="openmeteo";paint();save();};' +
   'document.getElementById("unitC").onclick=function(){state.units="C";paint();save();};' +
   'document.getElementById("unitF").onclick=function(){state.units="F";paint();save();};' +
   'document.getElementById("dnOff").onclick=function(){state.daynight="off";paint();save();};' +
@@ -252,6 +262,10 @@ function page(settings) {
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Large Print</title><style>' + STYLE + '</style></head><body>' +
     '<h1>Large Print</h1><p class="hint" id="status">Changes apply straight away.</p>' +
+
+    '<label>Weather source</label><div class="seg">' +
+    '<button id="wsPlug">Pebble app</button><button id="wsOM">Open-Meteo</button></div>' +
+    '<p class="hint" id="wsHint" style="margin:10px 0 0"></p>' +
 
     '<label>Temperature</label><div class="seg">' +
     '<button id="unitC">Celsius</button><button id="unitF">Fahrenheit</button></div>' +
