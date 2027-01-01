@@ -21,6 +21,9 @@ Weather icon, temperature in Celsius or Fahrenheit (your pick in settings) and a
 • NEXT CALENDAR EVENT
 The next appointment sits at the bottom in two centred lines: "Today", "Tomorrow" or the weekday with the time on top, the title below. Titles too wide for that drop to a two-line wrap at a smaller size. At night "Sunny" reads "Clear". All-day events can be shown ("Today", "Tomorrow" or the day they fall on) or skipped so the slot goes to the next event that has a time — your choice in settings.
 
+• IT ANIMATES WHEN IT COMES BACK
+Whenever the face comes back on screen — first launch, back from an app or the timeline, or a notification just dismissed — a short half-second welcome plays: the weather icon drops in from the top, the time slides in from the left and the next event rises from the bottom. Then everything holds still until the next minute.
+
 • LIGHT / DARK, AUTOMATIC IF YOU WANT
 A switch that flips between the Light and Dark colour schemes: Off, Sunrise/Sunset — using the sunrise and sunset from the weather plugin — or Times, two fields where you set when it turns light and when it turns dark (overnight windows work too). The watch does the flipping itself, on its own minute tick, so it still happens with the phone asleep.
 

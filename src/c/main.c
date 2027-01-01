@@ -375,12 +375,67 @@ static void weather_line(char *out, size_t n, const char *loc, const char *desc,
 
 // ---- main render ---------------------------------------------------------
 
+// ---- intro animation ------------------------------------------------------
+// Whenever the face comes back on screen (first launch, back from an app or
+// the timeline, or a notification dismissed) the weather block drops in from
+// the top and the next event rises from the bottom. Seven steps, 35 ms apart:
+// ~250 ms of movement, then everything sits still until the next minute tick.
+#define ANIM_STEPS 7
+#define ANIM_FRAME_MS 70
+static const int8_t ANIM_WX[ANIM_STEPS]  = { -44, -30, -18, -10, -4, -1, 0 };   // weather: down
+static const int8_t ANIM_CLK[ANIM_STEPS] = { -90, -58, -34, -18, -8, -2, 0 };   // clock: in from the left
+static const int8_t ANIM_EV[ANIM_STEPS]  = { 34, 24, 15, 8, 4, 1, 0 };          // event: up
+
+static int s_anim_step = -1;        // -1 = at rest
+static AppTimer *s_anim_timer = NULL;
+
+static int anim_wx_dy(void)  { return s_anim_step < 0 ? 0 : ANIM_WX[s_anim_step]; }
+static int anim_clk_dx(void) { return s_anim_step < 0 ? 0 : ANIM_CLK[s_anim_step]; }
+static int anim_ev_dy(void)  { return s_anim_step < 0 ? 0 : ANIM_EV[s_anim_step]; }
+
 static void canvas_update(Layer *layer, GContext *ctx) {
   GRect b = layer_get_bounds(layer);
   graphics_context_set_fill_color(ctx, c_bg);
   graphics_fill_rect(ctx, b, 0, GCornerNone);
 
+  const int wy = anim_wx_dy();
+  const int cx = anim_clk_dx();
+  const int ey = anim_ev_dy();
+
+  // ---------- row 2: weather, icon + temperature centred as one block --------
+  // Drawn first so the intro can slide it in from behind the status row.
+  const int ICON_W = 52, ICON_H = 50, GAP = 6;
+  const char *temp = s_has_data ? s_data.temp : "--°C";
+  GSize tw = graphics_text_layout_get_content_size(
+      temp, s_f_temp, GRect(0, 0, 150, 54), GTextOverflowModeTrailingEllipsis,
+      GTextAlignmentLeft);
+  int block = ICON_W + GAP + tw.w;
+  int x0 = (b.size.w - block) / 2;
+  if (x0 < 2) x0 = 2;
+
+  // Only the icon drops in; the temperature and the condition line stay put.
+  draw_weather_icon(ctx, GRect(x0, 29 + wy, ICON_W, ICON_H));
+  graphics_context_set_text_color(ctx, c_cream);
+  graphics_draw_text(ctx, temp, s_f_temp,
+                     GRect(x0 + ICON_W + GAP, 25, tw.w + 6, 54),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+
+  graphics_context_set_text_color(ctx, c_blue);
+  char cond_line[72];
+  if (s_has_data) {
+    weather_line(cond_line, sizeof cond_line, s_data.loc, s_data.desc, s_f_desc, b.size.w - 8);
+  } else {
+    strcpy(cond_line, "waiting for phone");
+  }
+  graphics_draw_text(ctx, cond_line, s_f_desc, GRect(4, 70, b.size.w - 8, 26),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+
   // ---------- row 1: steps + battery (kept slim; the weather gets the room) ----
+  // The band above the weather is repainted so the block appears from behind it.
+  if (wy < 0) {
+    graphics_context_set_fill_color(ctx, c_bg);
+    graphics_fill_rect(ctx, GRect(0, 0, b.size.w, 28), 0, GCornerNone);
+  }
   char steps[12];
   format_steps(steps, sizeof steps);
   graphics_context_set_text_color(ctx, c_amber);
@@ -399,37 +454,11 @@ static void canvas_update(Layer *layer, GContext *ctx) {
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentRight, NULL);
   draw_battery(ctx, GRect(144, 4, 44, 18));
 
-  // ---------- row 2: weather, icon + temperature centred as one block --------
-  const int ICON_W = 52, ICON_H = 50, GAP = 6;
-  const char *temp = s_has_data ? s_data.temp : "--°C";
-  GSize tw = graphics_text_layout_get_content_size(
-      temp, s_f_temp, GRect(0, 0, 150, 54), GTextOverflowModeTrailingEllipsis,
-      GTextAlignmentLeft);
-  int block = ICON_W + GAP + tw.w;
-  int x0 = (b.size.w - block) / 2;
-  if (x0 < 2) x0 = 2;
-
-  draw_weather_icon(ctx, GRect(x0, 29, ICON_W, ICON_H));
-  graphics_context_set_text_color(ctx, c_cream);
-  graphics_draw_text(ctx, temp, s_f_temp,
-                     GRect(x0 + ICON_W + GAP, 25, tw.w + 6, 54),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
-
-  graphics_context_set_text_color(ctx, c_blue);
-  char cond_line[72];
-  if (s_has_data) {
-    weather_line(cond_line, sizeof cond_line, s_data.loc, s_data.desc, s_f_desc, b.size.w - 8);
-  } else {
-    strcpy(cond_line, "waiting for phone");
-  }
-  graphics_draw_text(ctx, cond_line, s_f_desc, GRect(4, 70, b.size.w - 8, 26),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
-
   // ---------- row 3: time ----------
   // "11:50" at 60px is as wide as the screen, so AM/PM rides on the date line.
   graphics_context_set_text_color(ctx, c_cream);
   graphics_draw_text(ctx, s_time, s_f_huge,
-                     GRect(0, CLOCK_Y[s_theme.font >= CLOCK_FONTS ? 0 : s_theme.font], b.size.w, 78),
+                     GRect(cx, CLOCK_Y[s_theme.font >= CLOCK_FONTS ? 0 : s_theme.font], b.size.w, 78),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
 
   // ---------- row 4: date (+ AM/PM on the right in 12-hour mode) ----------
@@ -448,7 +477,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   // The event slot is two lines (170..227): when on top in the accent, title
   // below, both centred, in a modest condensed face so it doesn't crowd the
   // clock. A title too wide for that falls back to the 24px face, wrapped.
-  const int EV_X = 6, EV_TOP = 170, EV_GAP = 8;
+  const int EV_X = 6, EV_TOP = 170 + ey, EV_GAP = 8;
   const int avail = b.size.w - 2 * EV_X;
   const int fit = avail - 8;                 // keep ~4 px of air at the sides
   const int EV_MED_Y = EV_TOP + 12;          // one 24px line, centred
@@ -460,10 +489,10 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   } else if (s_has_data && s_data.ev_ti[0]) {
     if (text_width(s_data.ev_t, s_f_ev) <= fit && text_width(s_data.ev_ti, s_f_ev) <= fit) {
       graphics_context_set_text_color(ctx, c_amber);
-      graphics_draw_text(ctx, s_data.ev_t, s_f_ev, GRect(EV_X, EV_Y, avail, 34),
+      graphics_draw_text(ctx, s_data.ev_t, s_f_ev, GRect(EV_X, EV_Y + ey, avail, 34),
                          GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
       graphics_context_set_text_color(ctx, c_cream);
-      graphics_draw_text(ctx, s_data.ev_ti, s_f_ev, GRect(EV_X, EV_Y + EV_GAP_Y, avail, 34),
+      graphics_draw_text(ctx, s_data.ev_ti, s_f_ev, GRect(EV_X, EV_Y + EV_GAP_Y + ey, avail, 34),
                          GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
     } else {
       // long: two lines, 24px face
@@ -637,6 +666,38 @@ static void inbox_received(DictionaryIterator *it, void *context) {
   send_clock_mode(true);   // the phone is awake now: (re)send the 12/24 style
 }
 
+// ---- intro animation, driven by AppFocusService --------------------------
+
+static void anim_frame(void *data);
+
+static void anim_start(void) {
+  if (s_anim_timer) app_timer_cancel(s_anim_timer);
+  s_anim_step = 0;
+  if (s_canvas) layer_mark_dirty(s_canvas);
+#ifndef ANIM_HOLD_STEP            // debug builds: freeze on one offset
+  s_anim_timer = app_timer_register(ANIM_FRAME_MS, anim_frame, NULL);
+#endif
+}
+
+static void anim_frame(void *data) {
+  s_anim_timer = NULL;
+  if (s_anim_step < 0) return;
+  s_anim_step++;
+  if (s_anim_step >= ANIM_STEPS) s_anim_step = -1;
+  if (s_canvas) layer_mark_dirty(s_canvas);
+  if (s_anim_step >= 0) s_anim_timer = app_timer_register(ANIM_FRAME_MS, anim_frame, NULL);
+}
+
+static void focus_handler(bool in_focus) {
+  if (in_focus) {
+    anim_start();
+  } else {
+    // a notification is covering us: stop mid-way and be at rest when we return
+    if (s_anim_timer) { app_timer_cancel(s_anim_timer); s_anim_timer = NULL; }
+    s_anim_step = -1;
+  }
+}
+
 // ---- window --------------------------------------------------------------
 
 static void window_load(Window *w) {
@@ -682,6 +743,7 @@ static void init(void) {
 
   tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
   battery_state_service_subscribe(battery_handler);
+  app_focus_service_subscribe_handlers((AppFocusHandlers){ .did_focus = focus_handler });
 #if defined(PBL_HEALTH)
   health_service_events_subscribe(health_handler, NULL);
 #endif
@@ -692,6 +754,8 @@ static void init(void) {
 }
 
 static void deinit(void) {
+  if (s_anim_timer) app_timer_cancel(s_anim_timer);
+  app_focus_service_unsubscribe();
   window_destroy(s_window);
 }
 

@@ -22,6 +22,7 @@ A watchface for **Pebble Time 2** (`emery`, 200×228) built for one thing: readi
 ```
 
 - **The time, big.** Five clock faces (Bold, Narrow, Serif, Mono, Light), each sized as large as the 200-pixel screen allows while still fitting `11:50`. The tallest, Narrow, draws the digits 72 pixels high.
+- **A short welcome animation** whenever the face comes back on screen (first launch, back from an app or the timeline, a notification dismissed): the weather icon drops in from the top, the clock slides in from the left and the next event rises from the bottom — seven frames over ~0.5 s, triggered by `AppFocusService`'s `did_focus`.
 - **Steps + battery**, read on the watch itself (Health API / `BatteryStateService`) — no phone needed. The battery icon goes amber at ≤ 40 % and red at ≤ 20 %.
 - **Weather** with the place name: `Houston - Cloudy` (the place is shortened with `…` first if the line is tight; the condition stays whole). Vector-drawn icon with day and night variants, temperature in °C or °F. Two sources, picked in settings: the Pebble app's `weather/location` plugin (default, brings the place name) or [Open-Meteo](https://open-meteo.com/) for the phone's location (no place name; weather data by Open-Meteo.com, CC BY 4.0). At night `Sunny` reads `Clear`.
 - **Next calendar event**, from `calendar/event`: `Today` / `Tomorrow` / weekday + time, in the same 12/24-hour style the clock is showing (the watch reports its setting to the phone). The event slot is two centred lines in Nimbus Sans Narrow 24 px: the when on the first line (accent colour), the title on the second, with 7 px of air above and below, descenders included. A title too wide for that size drops to the usual 24 px Gothic and wraps onto both lines. All-day events can be shown or skipped.
@@ -106,4 +107,4 @@ The bundled fonts keep their own licences: DejaVu Sans / Serif / Sans Mono (Bits
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Newest entries: 0.9.5 adds the place name to the weather line, the Open-Meteo weather source and the night wording fix, and fixes a watch↔phone message ping-pong present since 0.9.2.
+See [CHANGELOG.md](CHANGELOG.md). Newest entries: 0.9.6 adds the intro animation; 0.9.5 adds the place name to the weather line, the Open-Meteo weather source and the night wording fix, and fixes a watch↔phone message ping-pong present since 0.9.2.

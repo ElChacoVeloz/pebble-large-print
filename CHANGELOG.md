@@ -3,6 +3,12 @@
 All notable changes to **I am over 50 years old and I need large print**, newest first.
 Version numbers are the appstore releases; dates are UTC.
 
+## 0.9.6 — 2027-01-01
+
+New
+- **Intro animation when the face comes back on screen** — first launch after install, back from an app or the timeline, or a notification just dismissed (`AppFocusService.did_focus`). Seven frames, 70 ms apart (~0.5 s), easing out: the **weather icon drops in from the top** (it comes out from behind the steps row, which repaints a background band over it), the **clock slides in from the left**, and the **next event rises from the bottom**. The temperature and condition line stay still, and nothing animates between appearances.
+- Store description mentions the animation.
+
 ## 0.9.5 — 2027-01-01
 
 New
